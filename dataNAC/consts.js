@@ -144,6 +144,12 @@ export const places = [
     contest_name: "",
     photoset_id: "",
   },
+  {
+    year: "RC 1987-1988",
+    place: "Regional Contests",
+    contest_name: "",
+    photoset_id: "72177720337008616",
+  }
 ];
 
 export const api_key = "aa713e700906ec8f2decea3f23e24abb";
