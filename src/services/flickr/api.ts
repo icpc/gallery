@@ -1,3 +1,4 @@
+import { DEFAULT_STALE_TIME_MS } from "@/app/queryCachePolicy";
 import { queryClient } from "@/app/queryClient";
 import { apiKey, userId } from "@/config/gallery";
 import type {
@@ -21,23 +22,19 @@ export interface FlickrPhotosPage {
   totalPages: number;
 }
 
-async function fetchJson<T>(
+async function fetchJson<T extends { stat?: string }>(
   url: string,
   signal?: AbortSignal,
-): Promise<T | undefined> {
-  try {
-    const response = await fetch(url, { signal });
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    return (await response.json()) as T;
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      return undefined;
-    }
-    console.error("Flickr request failed:", error);
-    return undefined;
+): Promise<T> {
+  const response = await fetch(url, { signal });
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
   }
+  const data = (await response.json()) as T;
+  if (data.stat && data.stat !== "ok") {
+    throw new Error(`Flickr API error: ${data.stat}`);
+  }
+  return data;
 }
 
 export async function getAllWithText(
@@ -47,7 +44,7 @@ export async function getAllWithText(
 ): Promise<FlickrPhoto[]> {
   const url = buildTextSearchUrl(clientConfig, text, page, PER_PAGE);
   const data = await fetchJson<FlickrPhotosResponse>(url, signal);
-  return data?.photos?.photo ?? [];
+  return data.photos?.photo ?? [];
 }
 
 /**
@@ -63,7 +60,7 @@ export async function getPhotosetPage(
     buildPhotosetUrl(clientConfig, photosetId, page, PER_PAGE),
     signal,
   );
-  const photoset = data?.photoset;
+  const photoset = data.photoset;
   if (!photoset?.photo) {
     return { photos: [], totalPages: 1 };
   }
@@ -107,7 +104,7 @@ export async function getTagSearchPage(
     buildTagSearchUrl(clientConfig, [albumTag], page, PER_PAGE),
     signal,
   );
-  const photos = data?.photos;
+  const photos = data.photos;
   if (!photos?.photo) {
     return { photos: [], totalPages: 1 };
   }
@@ -149,6 +146,13 @@ export function getCachedPhotoInfo(
   );
 }
 
+export function isPhotoInfoFresh(photoId: string): boolean {
+  const query = queryClient
+    .getQueryCache()
+    .find({ queryKey: photoInfoQueryKey(photoId) });
+  return query != null && !query.isStaleByTime(DEFAULT_STALE_TIME_MS);
+}
+
 export function invalidatePhotoInfoCache(photoId: string): void {
   void queryClient.invalidateQueries({
     queryKey: photoInfoQueryKey(photoId),
@@ -158,10 +162,9 @@ export function invalidatePhotoInfoCache(photoId: string): void {
 async function fetchPhotoInfoDirect(
   photoId: string,
   signal?: AbortSignal,
-): Promise<FlickrPhotoInfoResponse | undefined> {
+): Promise<FlickrPhotoInfoResponse> {
   const url = buildPhotoInfoUrl(clientConfig, photoId);
-  const data = await fetchJson<FlickrPhotoInfoResponse>(url, signal);
-  return data && data.stat === "ok" ? data : undefined;
+  return fetchJson<FlickrPhotoInfoResponse>(url, signal);
 }
 
 export async function getPhotoInfo(

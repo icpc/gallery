@@ -72,18 +72,21 @@ export const GalleryProvider: FC<{ children: ReactNode }> = ({ children }) => {
     queryKey: ["events", data.year],
     queryFn: () => getEventData(data.year),
     enabled: Boolean(data.year),
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
   const { data: people = [] } = useQuery({
     queryKey: ["people", data.year],
     queryFn: () => getPeopleData(data.year),
     enabled: Boolean(data.year),
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
   const { data: teams = [] } = useQuery({
     queryKey: ["teams", data.year],
     queryFn: () => getTeamData(data.year),
     enabled: Boolean(data.year),
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
   const setYear = useCallback(

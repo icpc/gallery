@@ -12,8 +12,16 @@ const baseUrl = "https://news.icpc.global";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const dataFolder = env.VITE_DATA_FOLDER || "data";
+  const buildId =
+    env.VITE_BUILD_ID ||
+    (env.GITHUB_SHA
+      ? `${env.GITHUB_SHA.slice(0, 12)}-${env.GITHUB_RUN_ID || "0"}`
+      : String(Date.now()));
 
   return {
+    define: {
+      __BUILD_ID__: JSON.stringify(buildId),
+    },
     plugins: [
       react(),
       sitemapGenerator({

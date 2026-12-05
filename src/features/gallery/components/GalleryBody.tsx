@@ -68,7 +68,7 @@ export const GalleryBody: FC = () => {
     );
   }
 
-  if (error) {
+  if (error && sequence.items.length === 0) {
     return (
       <div className="body" ref={bodyRef}>
         <Typography variant="h1" color="error">
