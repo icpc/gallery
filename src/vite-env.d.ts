@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 
+declare const __BUILD_ID__: string;
+
 declare module "@data/consts.js" {
   import type { Place } from "./types/gallery";
 

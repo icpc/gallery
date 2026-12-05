@@ -10,7 +10,11 @@ import {
 } from "react";
 import { useGallery } from "@/features/gallery/state/GalleryContext";
 import { parsePhotoInfo } from "@/features/viewer/utils/photoTags";
-import { getCachedPhotoInfo, getPhotoInfo } from "@/services/flickr/api";
+import {
+  getCachedPhotoInfo,
+  getPhotoInfo,
+  isPhotoInfoFresh,
+} from "@/services/flickr/api";
 import type { Person, PhotoInfo, PhotoInfoContextValue } from "@/types/gallery";
 
 const PhotoInfoContext = createContext<PhotoInfoContextValue | null>(null);
@@ -32,16 +36,20 @@ export const PhotoInfoProvider: FC<{ children: ReactNode }> = ({
       return;
     }
 
-    // Hydrate synchronously from LRU cache when prefetched
+    // Hydrate synchronously from cache when available; only skip background
+    // revalidation if the entry is still fresh within this session.
     const cached = getCachedPhotoInfo(fullscreenPhotoId);
     if (cached) {
       const tags = cached.photo?.tags?.tag?.map((tag) => tag.raw);
       const description = cached.photo?.description?._content;
       setPhotoInfo(parsePhotoInfo(tags, description));
-      return;
+      if (isPhotoInfoFresh(fullscreenPhotoId)) {
+        return;
+      }
+    } else {
+      setPhotoInfo(null);
     }
 
-    setPhotoInfo(null);
     const controller = new AbortController();
     getPhotoInfo(fullscreenPhotoId, controller.signal)
       .then((response) => {
