@@ -130,6 +130,8 @@ export interface GalleryFilterState {
   team: string | null;
   fullscreenPhotoId: string | null;
   slideShow: boolean;
+  albumSlideshowEnabled: boolean;
+  slideshowSeed: number | null;
   slideshowSpeed?: number; // seconds
 }
 
@@ -140,12 +142,11 @@ export interface GalleryContextValue {
   setText: (newText: string) => void;
   setPerson: (newPerson: string) => void;
   setTeam: (newTeam: string) => void;
-  setFullscreenPhotoId: (
-    newFullscreenPhotoId: string | null,
-    options?: { replace?: boolean },
-  ) => void;
+  selectPhoto: (photoId: string | null) => void;
+  navigateToPhoto: (photoId: string) => void;
   isSlideShow: boolean;
   setIsSlideShow: (newIsSlideShow: boolean) => void;
+  startShuffledSlideshow: (photoId: string, seed: number) => void;
   isOpenMenu: boolean;
   setIsOpenMenu: Dispatch<SetStateAction<boolean>>;
   desktop: boolean;

@@ -2,8 +2,8 @@ import { Typography } from "@mui/material";
 import { type FC, lazy, Suspense, useEffect, useRef } from "react";
 import { useGalleryNavigation } from "@/features/gallery/hooks/useGalleryNavigation";
 import { useImagePreload } from "@/features/gallery/hooks/useImagePreload";
-import { usePhotoLoader } from "@/features/gallery/hooks/usePhotoLoader";
 import { useGallery } from "@/features/gallery/state/GalleryContext";
+import { useGalleryPhotos } from "@/features/gallery/state/GalleryPhotosContext";
 import { PhotoGallery } from "./PhotoGallery";
 
 import "../styles/GalleryBody.css";
@@ -15,17 +15,9 @@ const LazyPhotoViewer = lazy(() =>
 );
 
 export const GalleryBody: FC = () => {
-  const {
-    data,
-    setFullscreenPhotoId,
-    setIsSlideShow,
-    desktop,
-    mobile,
-    setIsOpenMenu,
-  } = useGallery();
-
+  const { data, desktop, mobile, setIsOpenMenu } = useGallery();
+  const { sequence, viewerItems, isLoading, error } = useGalleryPhotos();
   const bodyRef = useRef<HTMLDivElement | null>(null);
-  const { sequence, isLoading, error } = usePhotoLoader();
 
   const {
     activeIndex,
@@ -35,19 +27,13 @@ export const GalleryBody: FC = () => {
     totalCount,
     hasPrev,
     hasNext,
-    openAtIndex,
+    openItem,
     closeViewer,
     goNext,
     goPrev,
-  } = useGalleryNavigation({
-    items: sequence.items,
-    fullscreenPhotoId: data.fullscreenPhotoId,
-    preferredSectionKey: data.event,
-    setFullscreenPhotoId,
-    setIsSlideShow,
-  });
+  } = useGalleryNavigation(viewerItems);
 
-  useImagePreload(sequence.items, activeIndex);
+  useImagePreload(viewerItems, activeIndex);
 
   useEffect(() => {
     if (!mobile) return;
@@ -81,7 +67,7 @@ export const GalleryBody: FC = () => {
   return (
     <div className="body" ref={bodyRef}>
       {desktop && data.text && <h1 style={{ width: "100%" }}>{data.text}</h1>}
-      <PhotoGallery sections={sequence.sections} onSelectIndex={openAtIndex} />
+      <PhotoGallery sections={sequence.sections} onSelect={openItem} />
       {activePhoto != null && (
         <Suspense fallback={null}>
           <LazyPhotoViewer

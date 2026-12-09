@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { FlickrPhoto, Photo } from "@/types/gallery";
 import {
+  buildAlbumPhotoItems,
   buildGallerySections,
   mergeFlickrPhotoPages,
   normalizeFlickrPhotos,
@@ -69,6 +70,25 @@ describe("normalizeFlickrPhotos", () => {
     expect(photos[0]?.year).toBe("2025");
     expect(photos[0]?.events).toEqual(["Photo Tour", "Opening Ceremony"]);
     expect(photos[0]?.src.url).toBe("https://example.com/k.jpg");
+  });
+});
+
+describe("buildAlbumPhotoItems", () => {
+  it("includes every photo of the selected year once, regardless of event or tags for people and teams", () => {
+    const photos = [
+      makePhoto("shared", ["albumwf2025", "teammit"], ["Photo Tour", "Awards"]),
+      makePhoto("contest", ["albumwf2025"], ["Contest"]),
+      makePhoto("no-event", ["albumwf2025"], []),
+      makePhoto("older", ["albumwf2024"], ["Awards"], "2024"),
+    ];
+
+    const items = buildAlbumPhotoItems(photos, "2025", "albumWF");
+    expect(items.map(({ photo }) => photo.id)).toEqual([
+      "shared",
+      "contest",
+      "no-event",
+    ]);
+    expect(items.map(({ flatIndex }) => flatIndex)).toEqual([0, 1, 2]);
   });
 });
 

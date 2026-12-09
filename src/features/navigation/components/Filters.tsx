@@ -1,4 +1,5 @@
-import { Stack } from "@mui/material";
+import ShuffleIcon from "@mui/icons-material/Shuffle";
+import { Box, Button, Stack, Tooltip } from "@mui/material";
 import type { FC } from "react";
 import calendarIcon from "@/assets/icons/calendar.svg";
 import eventIcon from "@/assets/icons/event.svg";
@@ -6,6 +7,7 @@ import personIcon from "@/assets/icons/person.svg";
 import teamIcon from "@/assets/icons/team.svg";
 import { places } from "@/config/gallery";
 import { useGallery } from "@/features/gallery/state/GalleryContext";
+import { useGalleryPhotos } from "@/features/gallery/state/GalleryPhotosContext";
 import type { Place } from "@/types/gallery";
 import { SearchBar } from "./SearchBar";
 import { Selector } from "./Selector";
@@ -21,7 +23,10 @@ function formatYearOptions(items: Place[]) {
   }));
 }
 
+const shuffleLabel = "Shuffle all photos for this year";
+
 export const Filters: FC = () => {
+  const { startAlbumSlideshow } = useGalleryPhotos();
   const {
     data,
     setYear,
@@ -85,6 +90,22 @@ export const Filters: FC = () => {
         value={data.person}
       />
       <SearchBar />
+      {data.year && data.albumSlideshowEnabled && (
+        <Tooltip title={desktop ? shuffleLabel : ""}>
+          <span style={{ display: "flex" }}>
+            <Button
+              aria-label={shuffleLabel}
+              variant="outlined"
+              onClick={startAlbumSlideshow}
+              disabled={!startAlbumSlideshow}
+              sx={{ flex: 1, gap: 1, minWidth: 0 }}
+            >
+              <ShuffleIcon />
+              {!desktop && <Box component="span">{shuffleLabel}</Box>}
+            </Button>
+          </span>
+        </Tooltip>
+      )}
     </Stack>
   );
 };
