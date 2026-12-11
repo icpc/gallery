@@ -1,5 +1,11 @@
 export const places = [
   {
+    year: "2026",
+    place: "SPb, Novosibirsk, Almaty, Tbilisi",
+    contest_name: "NEF",
+    photoset_id: "72177720337336077",
+  },
+  {
     year: "RC 2026-2027",
     place: "",
     contest_name: "Regional Contests",
