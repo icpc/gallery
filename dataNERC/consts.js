@@ -194,6 +194,6 @@ export const TAG_PHOTOGRAPHER = "photographer";
 export const SVG_WIDTH = 60;
 export const SVG_HEIGHT = 60;
 
-export const LAST_YEAR = "2025";
+export const LAST_YEAR = "2026";
 export const DEFAULT_EVENT = "Photo Tour";
 
