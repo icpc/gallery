@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router";
 import { invalidateRestoredQueries } from "@/app/queryCachePolicy";
 import { queryClient, queryPersistOptions } from "@/app/queryClient";
 import { GalleryProvider } from "@/features/gallery/state/GalleryContext";
+import { GalleryPhotosProvider } from "@/features/gallery/state/GalleryPhotosContext";
 import { PhotoInfoProvider } from "@/features/viewer/state/PhotoInfoContext";
 import { ErrorBoundary } from "@/shared/components/ErrorBoundary";
 import { NotificationProvider } from "@/shared/components/NotificationProvider";
@@ -22,7 +23,9 @@ export const Providers: FC<{ children: ReactNode }> = ({ children }) => (
       >
         <NotificationProvider>
           <GalleryProvider>
-            <PhotoInfoProvider>{children}</PhotoInfoProvider>
+            <GalleryPhotosProvider>
+              <PhotoInfoProvider>{children}</PhotoInfoProvider>
+            </GalleryPhotosProvider>
           </GalleryProvider>
         </NotificationProvider>
       </PersistQueryClientProvider>

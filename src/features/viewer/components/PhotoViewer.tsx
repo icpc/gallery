@@ -27,6 +27,7 @@ import type { Photo } from "@/types/gallery";
 import { PhotoInfoSidebar } from "./PhotoInfoSidebar";
 import { PhotoStage } from "./PhotoStage";
 import { PhotoViewerToolbar } from "./PhotoViewerToolbar";
+import { SlideshowFrames } from "./SlideshowFrames";
 
 const DESKTOP_INFO_STORAGE_KEY = "gallery:infoSidebarOpen";
 const DESKTOP_SIDEBAR_WIDTH = 360;
@@ -91,6 +92,7 @@ export const PhotoViewer: FC<PhotoViewerProps> = ({
     DESKTOP_INFO_STORAGE_KEY,
     false,
   );
+  const [slideReady, setSlideReady] = useState(false);
   const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const [dismissDragY, setDismissDragY] = useState(0);
@@ -194,7 +196,7 @@ export const PhotoViewer: FC<PhotoViewerProps> = ({
 
   useSlideshow({
     active: isSlideShow,
-    paused: editMode,
+    paused: editMode || !slideReady,
     totalItems,
     resetKey: activeIndex ?? photo.id,
     onAdvance: handleSlideshowAdvance,
@@ -779,7 +781,14 @@ export const PhotoViewer: FC<PhotoViewerProps> = ({
               onVerticalDragCancel={
                 !desktop ? handleStageDragCancel : undefined
               }
-              hideFaces={isSlideShow}
+              slideshowFrames={
+                isSlideShow ? (
+                  <SlideshowFrames
+                    photo={photo}
+                    onReadyChange={setSlideReady}
+                  />
+                ) : undefined
+              }
             />
           </Box>
         </Box>

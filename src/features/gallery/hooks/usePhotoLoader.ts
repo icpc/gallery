@@ -3,7 +3,9 @@ import { useMemo } from "react";
 import { places, TAG_ALBUM, TAG_EVENT, TAG_TEAM } from "@/config/gallery";
 import { useGallery } from "@/features/gallery/state/GalleryContext";
 import {
+  buildAlbumPhotoItems,
   buildGallerySections,
+  type GalleryPhotoItem,
   type GallerySequence,
   mergeFlickrPhotoPages,
   normalizeFlickrPhotos,
@@ -18,10 +20,10 @@ import {
 
 const ALL_YEARS = places.map(({ year }) => year);
 
-export interface PhotoLoaderResult {
+interface PhotoLoaderResult {
   sequence: GallerySequence;
   isLoading: boolean;
-  isLoadingMore: boolean;
+  albumSlideshowItems: readonly GalleryPhotoItem[];
   error: Error | null;
 }
 
@@ -136,12 +138,23 @@ export function usePhotoLoader(): PhotoLoaderResult {
   );
 
   const isLoading = isSearchMode ? searchQuery.isPending : page1Query.isPending;
-  const isLoadingMore =
-    !isSearchMode && totalPages > 1 && remainingPagesQuery.isFetching;
+  const hasAllAlbumPages =
+    !isSearchMode &&
+    page1Query.data !== undefined &&
+    (totalPages <= 1 || remainingPagesQuery.data !== undefined);
+  const needsAlbumItems =
+    data.albumSlideshowEnabled || data.slideshowSeed !== null;
+  const albumSlideshowItems = useMemo(
+    () =>
+      needsAlbumItems && hasAllAlbumPages && data.year
+        ? buildAlbumPhotoItems(normalizedPhotos, data.year, TAG_ALBUM)
+        : [],
+    [needsAlbumItems, hasAllAlbumPages, normalizedPhotos, data.year],
+  );
   const error =
     (isSearchMode
       ? searchQuery.error
       : (page1Query.error ?? remainingPagesQuery.error)) ?? null;
 
-  return { sequence, isLoading, isLoadingMore, error };
+  return { sequence, isLoading, albumSlideshowItems, error };
 }

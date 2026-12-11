@@ -1,16 +1,19 @@
 import { Box, Typography } from "@mui/material";
 import { type FC, memo, useEffect } from "react";
 import { useGallery } from "@/features/gallery/state/GalleryContext";
-import type { GallerySection } from "@/features/gallery/utils/gallerySections";
+import type {
+  GalleryPhotoItem,
+  GallerySection,
+} from "@/features/gallery/utils/gallerySections";
 import { PhotoGrid } from "./PhotoGrid";
 
 interface PhotoGalleryProps {
   sections: readonly GallerySection[];
-  onSelectIndex: (flatIndex: number) => void;
+  onSelect: (item: GalleryPhotoItem) => void;
 }
 
 export const PhotoGallery: FC<PhotoGalleryProps> = memo(
-  ({ sections, onSelectIndex }) => {
+  ({ sections, onSelect }) => {
     const { data } = useGallery();
 
     useEffect(() => {
@@ -30,7 +33,7 @@ export const PhotoGallery: FC<PhotoGalleryProps> = memo(
         {sections.map(({ key, items }) => (
           <Box key={key} id={encodeURIComponent(key)}>
             <Typography variant="h1">{key}</Typography>
-            <PhotoGrid items={items} onSelectIndex={onSelectIndex} />
+            <PhotoGrid items={items} onSelect={onSelect} />
           </Box>
         ))}
       </>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useGallery } from "@/features/gallery/state/GalleryContext";
 import type { GalleryPhotoItem } from "@/features/gallery/utils/gallerySections";
 import {
   resolveActiveIndex,
@@ -9,17 +10,6 @@ import type { Photo } from "@/types/gallery";
 
 const URL_SYNC_DELAY_MS = 60;
 
-interface UseGalleryNavigationOptions {
-  items: readonly GalleryPhotoItem[];
-  fullscreenPhotoId: string | null;
-  preferredSectionKey?: string | null;
-  setFullscreenPhotoId: (
-    id: string | null,
-    options?: { replace?: boolean },
-  ) => void;
-  setIsSlideShow: (enabled: boolean) => void;
-}
-
 export interface GalleryNavigationResult {
   activeIndex: number | null;
   activePhoto: Photo | null;
@@ -29,7 +19,7 @@ export interface GalleryNavigationResult {
   totalCount: number;
   hasPrev: boolean;
   hasNext: boolean;
-  openAtIndex: (flatIndex: number) => void;
+  openItem: (item: GalleryPhotoItem) => void;
   closeViewer: () => void;
   goNext: (wrap?: boolean) => void;
   goPrev: (wrap?: boolean) => void;
@@ -40,13 +30,11 @@ interface PendingNavigation {
   photoId: string | null;
 }
 
-export function useGalleryNavigation({
-  items,
-  fullscreenPhotoId,
-  preferredSectionKey,
-  setFullscreenPhotoId,
-  setIsSlideShow,
-}: UseGalleryNavigationOptions): GalleryNavigationResult {
+export function useGalleryNavigation(
+  items: readonly GalleryPhotoItem[],
+): GalleryNavigationResult {
+  const { data, selectPhoto, navigateToPhoto } = useGallery();
+  const { fullscreenPhotoId, event: preferredSectionKey } = data;
   const [trackedIndex, setTrackedIndex] = useState<number | null>(null);
   const [pendingNav, setPendingNav] = useState<PendingNavigation | null>(null);
 
@@ -128,23 +116,15 @@ export function useGalleryNavigation({
     if (next) prefetchPhotoInfo(next.photo.id);
   }, [activeIndex, items]);
 
-  useEffect(() => {
-    if (fullscreenPhotoId === null && !hasValidPendingNav) {
-      setIsSlideShow(false);
-    }
-  }, [fullscreenPhotoId, hasValidPendingNav, setIsSlideShow]);
-
-  const openAtIndex = useCallback(
-    (flatIndex: number) => {
-      const target = itemsRef.current[flatIndex];
-      if (!target) return;
+  const openItem = useCallback(
+    ({ photo, flatIndex }: GalleryPhotoItem) => {
       cancelPendingUrlSync();
       activeIndexRef.current = flatIndex;
       setTrackedIndex(flatIndex);
-      setPendingNav({ index: flatIndex, photoId: target.photo.id });
-      setFullscreenPhotoId(target.photo.id, { replace: false });
+      setPendingNav({ index: flatIndex, photoId: photo.id });
+      selectPhoto(photo.id);
     },
-    [cancelPendingUrlSync, setFullscreenPhotoId],
+    [cancelPendingUrlSync, selectPhoto],
   );
 
   const closeViewer = useCallback(() => {
@@ -152,9 +132,8 @@ export function useGalleryNavigation({
     activeIndexRef.current = null;
     setTrackedIndex(null);
     setPendingNav({ index: null, photoId: null });
-    setIsSlideShow(false);
-    setFullscreenPhotoId(null, { replace: false });
-  }, [cancelPendingUrlSync, setFullscreenPhotoId, setIsSlideShow]);
+    selectPhoto(null);
+  }, [cancelPendingUrlSync, selectPhoto]);
 
   const stepBy = useCallback(
     (delta: number, wrap: boolean) => {
@@ -181,10 +160,10 @@ export function useGalleryNavigation({
           setPendingNav(null);
           return;
         }
-        setFullscreenPhotoId(targetPhotoId, { replace: true });
+        navigateToPhoto(targetPhotoId);
       }, URL_SYNC_DELAY_MS);
     },
-    [cancelPendingUrlSync, setFullscreenPhotoId],
+    [cancelPendingUrlSync, navigateToPhoto],
   );
 
   const goNext = useCallback(
@@ -220,7 +199,7 @@ export function useGalleryNavigation({
     totalCount: items.length,
     hasPrev: prevItem !== undefined,
     hasNext: nextItem !== undefined,
-    openAtIndex,
+    openItem,
     closeViewer,
     goNext,
     goPrev,

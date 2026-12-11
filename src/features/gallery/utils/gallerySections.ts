@@ -116,6 +116,21 @@ export function normalizeFlickrPhotos(
   return normalized;
 }
 
+export function buildAlbumPhotoItems(
+  photos: readonly Photo[],
+  year: string,
+  tagAlbum: string,
+): GalleryPhotoItem[] {
+  const albumTag = formatFlickrTag(tagAlbum, year);
+  const items: GalleryPhotoItem[] = [];
+  for (const photo of photos) {
+    if (photo.tags.includes(albumTag)) {
+      items.push(createGalleryPhotoItem(photo, year, items.length));
+    }
+  }
+  return items;
+}
+
 export interface BuildSectionsOptions {
   mode: "search" | "album";
   year: string | null;
@@ -202,6 +217,19 @@ export function buildGallerySections(
   return flattenBuckets(sortedKeys, buckets);
 }
 
+function createGalleryPhotoItem(
+  photo: Photo,
+  sectionKey: string,
+  flatIndex: number,
+): GalleryPhotoItem {
+  return {
+    entryKey: `${sectionKey}:${photo.id}`,
+    sectionKey,
+    flatIndex,
+    photo,
+  };
+}
+
 function flattenBuckets(
   sortedKeys: readonly string[],
   buckets: ReadonlyMap<string, Photo[]>,
@@ -214,12 +242,7 @@ function flattenBuckets(
     const sectionItems: GalleryPhotoItem[] = [];
 
     for (const photo of sectionPhotos) {
-      const item: GalleryPhotoItem = {
-        entryKey: `${sectionKey}:${photo.id}`,
-        sectionKey,
-        flatIndex: items.length,
-        photo,
-      };
+      const item = createGalleryPhotoItem(photo, sectionKey, items.length);
       items.push(item);
       sectionItems.push(item);
     }

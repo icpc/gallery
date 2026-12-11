@@ -22,6 +22,7 @@ import type { GalleryContextValue, GalleryFilterState } from "@/types/gallery";
 import {
   parseGallerySearchParams,
   selectEvent,
+  selectGalleryPhoto,
   selectPerson,
   selectTeam,
   selectText,
@@ -117,13 +118,14 @@ export const GalleryProvider: FC<{ children: ReactNode }> = ({ children }) => {
     [updateState],
   );
 
-  const setFullscreenPhotoId = useCallback(
-    (id: string | null, options?: { replace?: boolean }) => {
-      updateState(
-        (prev) => ({ ...prev, fullscreenPhotoId: id }),
-        options?.replace ?? false,
-      );
-    },
+  const selectPhoto = useCallback(
+    (id: string | null) => updateState((prev) => selectGalleryPhoto(prev, id)),
+    [updateState],
+  );
+
+  const navigateToPhoto = useCallback(
+    (id: string) =>
+      updateState((prev) => ({ ...prev, fullscreenPhotoId: id }), true),
     [updateState],
   );
 
@@ -134,6 +136,19 @@ export const GalleryProvider: FC<{ children: ReactNode }> = ({ children }) => {
     [updateState],
   );
 
+  const startShuffledSlideshow = useCallback(
+    (photoId: string, seed: number) => {
+      updateState((prev) => ({
+        ...prev,
+        fullscreenPhotoId: photoId,
+        slideShow: true,
+        slideshowSeed: seed,
+      }));
+      if (mobile) setIsOpenMenu(false);
+    },
+    [updateState, mobile],
+  );
+
   const value = useMemo<GalleryContextValue>(
     () => ({
       data,
@@ -142,9 +157,11 @@ export const GalleryProvider: FC<{ children: ReactNode }> = ({ children }) => {
       setText,
       setPerson,
       setTeam,
-      setFullscreenPhotoId,
+      selectPhoto,
+      navigateToPhoto,
       isSlideShow: data.slideShow,
       setIsSlideShow,
+      startShuffledSlideshow,
       isOpenMenu,
       setIsOpenMenu,
       desktop,
@@ -160,8 +177,10 @@ export const GalleryProvider: FC<{ children: ReactNode }> = ({ children }) => {
       setText,
       setPerson,
       setTeam,
-      setFullscreenPhotoId,
+      selectPhoto,
+      navigateToPhoto,
       setIsSlideShow,
+      startShuffledSlideshow,
       isOpenMenu,
       desktop,
       mobile,

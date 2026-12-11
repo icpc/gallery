@@ -1,6 +1,10 @@
 import { describe, expect, it } from "bun:test";
 import type { GalleryPhotoItem } from "./gallerySections";
-import { resolveActiveIndex, stepIndex } from "./navigationHelpers";
+import {
+  resolveActiveIndex,
+  shufflePhotoItems,
+  stepIndex,
+} from "./navigationHelpers";
 
 function makeItem(
   sectionKey: string,
@@ -28,6 +32,22 @@ function makeItem(
 }
 
 describe("navigationHelpers", () => {
+  it("shuffles all items once per cycle without changing the input order", () => {
+    const ids = ["p-1", "p-2", "p-3", "p-4", "p-5"];
+    const items = ids.map((id, index) => makeItem("2025", id, index + 10));
+    const shuffled = shufflePhotoItems(items, 42);
+    const shuffledIds = shuffled.map(({ photo }) => photo.id);
+
+    expect(shuffledIds).not.toEqual(ids);
+    expect([...shuffledIds].sort()).toEqual(ids);
+    expect(shuffled.map(({ flatIndex }) => flatIndex)).toEqual([0, 1, 2, 3, 4]);
+    expect(shufflePhotoItems(items, 42)).toEqual(shuffled);
+    expect(shufflePhotoItems(items, 43)).not.toEqual(shuffled);
+    expect(items.map(({ photo }) => photo.id)).toEqual(ids);
+    expect(items.map(({ flatIndex }) => flatIndex)).toEqual([
+      10, 11, 12, 13, 14,
+    ]);
+  });
   it("steps linearly without wrapping by default and wraps in slideshow mode", () => {
     expect(stepIndex(0, -1, 3, false)).toBeNull();
     expect(stepIndex(0, -1, 3, true)).toBe(2);

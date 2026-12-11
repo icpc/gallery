@@ -10,6 +10,7 @@ import {
 } from "@mui/material";
 import {
   type FC,
+  type ReactElement,
   type SyntheticEvent,
   useCallback,
   useEffect,
@@ -26,6 +27,7 @@ import {
   fitDimensions,
   resolveHorizontalSnap,
 } from "@/features/viewer/utils/imageFit";
+import { buildCandidateUrls } from "@/features/viewer/utils/imageSources";
 import { useSwipeNavigation } from "@/shared/hooks/useSwipeNavigation";
 import type { Person, Photo } from "@/types/gallery";
 import { FaceBox } from "./FaceBox";
@@ -47,20 +49,6 @@ function pickPreviewUrl(photo: Photo): string | null {
     return null;
   }
   return picked.url;
-}
-
-function buildCandidateUrls(photo: Photo): string[] {
-  const urls: string[] = [];
-  if (photo.src.url) {
-    urls.push(photo.src.url);
-  }
-  for (let i = photo.sources.length - 1; i >= 0; i -= 1) {
-    const candidate = photo.sources[i]?.url;
-    if (candidate && !urls.includes(candidate)) {
-      urls.push(candidate);
-    }
-  }
-  return urls;
 }
 
 const AdjacentSlide: FC<{
@@ -165,7 +153,7 @@ interface PhotoStageProps {
   onVerticalDragMove?: (deltaY: number) => void;
   onVerticalDragEnd?: (deltaY: number, velocityY: number) => void;
   onVerticalDragCancel?: () => void;
-  hideFaces?: boolean;
+  slideshowFrames?: ReactElement;
 }
 
 /**
@@ -185,7 +173,7 @@ export const PhotoStage: FC<PhotoStageProps> = ({
   onVerticalDragMove,
   onVerticalDragEnd,
   onVerticalDragCancel,
-  hideFaces = false,
+  slideshowFrames,
 }) => {
   const { data, desktop, people } = useGallery();
   const { photoInfo, editMode, face, setFace, appendPerson } = usePhotoInfo();
@@ -348,7 +336,7 @@ export const PhotoStage: FC<PhotoStageProps> = ({
     setCrop(undefined);
   };
 
-  const isCarouselActive = !desktop && !editMode;
+  const isCarouselActive = !desktop && !editMode && !slideshowFrames;
 
   const handleGestureStart = useCallback(() => {
     if (horizontalSnapRef.current !== null) {
@@ -470,149 +458,153 @@ export const PhotoStage: FC<PhotoStageProps> = ({
         overscrollBehavior: "none",
       }}
     >
-      <Box
-        onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && e.propertyName === "transform") {
-            commitHorizontalSnap();
-          }
-        }}
-        sx={{
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          transform:
-            trackOffsetX !== 0
-              ? `translate3d(${trackOffsetX}px, 0, 0)`
-              : "none",
-          transition: horizontalSnap
-            ? `transform ${SLIDE_SNAP_MS}ms cubic-bezier(0.2, 0, 0, 1)`
-            : "none",
-          willChange: isCarouselActive ? "transform" : "auto",
-        }}
-      >
-        {isCarouselActive && prevPhoto && (
-          <AdjacentSlide
-            photo={prevPhoto}
-            containerSize={containerSize}
-            side="prev"
-          />
-        )}
-
+      {slideshowFrames ?? (
         <Box
+          onTransitionEnd={(e) => {
+            if (
+              e.target === e.currentTarget &&
+              e.propertyName === "transform"
+            ) {
+              commitHorizontalSnap();
+            }
+          }}
           sx={{
             position: "relative",
-            width: fitted.width > 0 ? fitted.width : "auto",
-            height: fitted.height > 0 ? fitted.height : "auto",
-            maxWidth: "100%",
-            maxHeight: "100%",
+            width: "100%",
+            height: "100%",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
+            transform:
+              trackOffsetX !== 0
+                ? `translate3d(${trackOffsetX}px, 0, 0)`
+                : "none",
+            transition: horizontalSnap
+              ? `transform ${SLIDE_SNAP_MS}ms cubic-bezier(0.2, 0, 0, 1)`
+              : "none",
+            willChange: isCarouselActive ? "transform" : "auto",
           }}
         >
-          {previewUrl && !isFullResLoaded && (
-            <Box
-              component="img"
-              key={`preview-${photo.id}`}
-              src={previewUrl}
-              alt=""
-              aria-hidden
-              draggable={false}
-              sx={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-                pointerEvents: "none",
-              }}
+          {isCarouselActive && prevPhoto && (
+            <AdjacentSlide
+              photo={prevPhoto}
+              containerSize={containerSize}
+              side="prev"
             />
           )}
-          <ReactCrop
-            crop={crop}
-            onChange={(c) => setCrop(c)}
-            disabled={!editMode}
-            style={{ display: "block", maxWidth: "100%", maxHeight: "100%" }}
-          >
-            <Box
-              component="img"
-              ref={mainImgRef}
-              key={`${photo.id}-${activeUrl}`}
-              src={activeUrl}
-              alt={`Gallery item ${photo.id}`}
-              draggable={false}
-              onLoad={handleImageLoad}
-              onError={handleImageError}
-              sx={{
-                position: "relative",
-                display: "block",
-                width: fitted.width > 0 ? fitted.width : "auto",
-                height: fitted.height > 0 ? fitted.height : "auto",
-                maxWidth: "100%",
-                maxHeight: "100%",
-                objectFit: "contain",
-                opacity: isFullResLoaded ? 1 : 0,
-                touchAction: editMode || !desktop ? "none" : "auto",
-              }}
-            />
-            {!hideFaces &&
-              infoMatchesPhoto &&
-              (photoInfo?.person ?? []).map((person) => (
-                <FaceBox
-                  person={person}
-                  setFace={setFace}
-                  hidden={!editMode && face?.name !== person.name}
-                  key={`${person.name}-${person.position?.left ?? "nopos"}-${person.position?.top ?? "nopos"}`}
-                />
-              ))}
-          </ReactCrop>
 
-          {editMode && crop && crop.width > 4 && crop.height > 4 && (
-            <Paper
-              elevation={6}
-              sx={{
-                position: "absolute",
-                left: Math.min(crop.x, Math.max(0, fitted.width - 220)),
-                top: Math.min(
-                  crop.y + crop.height + 4,
-                  Math.max(0, fitted.height - 64),
-                ),
-                width: Math.max(crop.width, 220),
-                zIndex: 10,
-              }}
-            >
-              <Autocomplete
-                filterOptions={filterOptions}
-                options={people}
-                freeSolo
-                autoHighlight
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    size="small"
-                    autoFocus
-                    placeholder="Enter a name"
-                  />
-                )}
-                onChange={(_event, newValue) =>
-                  handleCreatePerson(newValue, crop)
-                }
+          <Box
+            sx={{
+              position: "relative",
+              width: fitted.width > 0 ? fitted.width : "auto",
+              height: fitted.height > 0 ? fitted.height : "auto",
+              maxWidth: "100%",
+              maxHeight: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {previewUrl && !isFullResLoaded && (
+              <Box
+                component="img"
+                key={`preview-${photo.id}`}
+                src={previewUrl}
+                alt=""
+                aria-hidden
+                draggable={false}
+                sx={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "contain",
+                  pointerEvents: "none",
+                }}
               />
-            </Paper>
+            )}
+            <ReactCrop
+              crop={crop}
+              onChange={(c) => setCrop(c)}
+              disabled={!editMode}
+              style={{ display: "block", maxWidth: "100%", maxHeight: "100%" }}
+            >
+              <Box
+                component="img"
+                ref={mainImgRef}
+                key={`${photo.id}-${activeUrl}`}
+                src={activeUrl}
+                alt={`Gallery item ${photo.id}`}
+                draggable={false}
+                onLoad={handleImageLoad}
+                onError={handleImageError}
+                sx={{
+                  position: "relative",
+                  display: "block",
+                  width: fitted.width > 0 ? fitted.width : "auto",
+                  height: fitted.height > 0 ? fitted.height : "auto",
+                  maxWidth: "100%",
+                  maxHeight: "100%",
+                  objectFit: "contain",
+                  opacity: isFullResLoaded ? 1 : 0,
+                  touchAction: editMode || !desktop ? "none" : "auto",
+                }}
+              />
+              {infoMatchesPhoto &&
+                (photoInfo?.person ?? []).map((person) => (
+                  <FaceBox
+                    person={person}
+                    setFace={setFace}
+                    hidden={!editMode && face?.name !== person.name}
+                    key={`${person.name}-${person.position?.left ?? "nopos"}-${person.position?.top ?? "nopos"}`}
+                  />
+                ))}
+            </ReactCrop>
+
+            {editMode && crop && crop.width > 4 && crop.height > 4 && (
+              <Paper
+                elevation={6}
+                sx={{
+                  position: "absolute",
+                  left: Math.min(crop.x, Math.max(0, fitted.width - 220)),
+                  top: Math.min(
+                    crop.y + crop.height + 4,
+                    Math.max(0, fitted.height - 64),
+                  ),
+                  width: Math.max(crop.width, 220),
+                  zIndex: 10,
+                }}
+              >
+                <Autocomplete
+                  filterOptions={filterOptions}
+                  options={people}
+                  freeSolo
+                  autoHighlight
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      size="small"
+                      autoFocus
+                      placeholder="Enter a name"
+                    />
+                  )}
+                  onChange={(_event, newValue) =>
+                    handleCreatePerson(newValue, crop)
+                  }
+                />
+              </Paper>
+            )}
+          </Box>
+
+          {isCarouselActive && nextPhoto && (
+            <AdjacentSlide
+              photo={nextPhoto}
+              containerSize={containerSize}
+              side="next"
+            />
           )}
         </Box>
-
-        {isCarouselActive && nextPhoto && (
-          <AdjacentSlide
-            photo={nextPhoto}
-            containerSize={containerSize}
-            side="next"
-          />
-        )}
-      </Box>
+      )}
 
       {showNavArrows && hasPrev && (
         <Box

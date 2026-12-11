@@ -6,7 +6,9 @@ export function parseGallerySearchParams(
   defaultEvent: string,
 ): GalleryFilterState {
   const fullscreenPhotoId = searchParams.get("photo");
-  const slideShow = searchParams.get("slideshow") === "true";
+  const albumSlideshowEnabled = searchParams.has("slideshow");
+  const slideShow =
+    fullscreenPhotoId !== null && searchParams.get("slideshow") === "true";
 
   const rawSpeed = searchParams.get("slideshowSpeed");
   const parsedSpeed = rawSpeed ? Number.parseFloat(rawSpeed) : Number.NaN;
@@ -22,29 +24,37 @@ export function parseGallerySearchParams(
       text: searchParams.get("query") || "",
       fullscreenPhotoId,
       slideShow,
+      albumSlideshowEnabled,
+      slideshowSeed: null,
       slideshowSpeed,
     };
   }
 
   const year = searchParams.get("album") || lastYear;
-  const event = searchParams.get("event");
-  const team = event === null ? searchParams.get("team") : null;
+  const eventParam = searchParams.get("event");
+  const team = eventParam === null ? searchParams.get("team") : null;
   const person =
-    event === null && team === null ? searchParams.get("person") : null;
+    eventParam === null && team === null ? searchParams.get("person") : null;
+  const event =
+    eventParam ?? (team === null && person === null ? defaultEvent : null);
+
+  const rawSeed = searchParams.get("slideshowSeed");
+  const seed =
+    rawSeed !== null && /^\d{1,10}$/.test(rawSeed)
+      ? Number(rawSeed)
+      : Number.NaN;
 
   return {
     year,
-    event:
-      event !== null
-        ? event
-        : team === null && person === null
-          ? defaultEvent
-          : null,
+    event,
     team,
     person,
     text: null,
     fullscreenPhotoId,
     slideShow,
+    albumSlideshowEnabled,
+    slideshowSeed:
+      fullscreenPhotoId !== null && seed <= 0xffffffff ? seed : null,
     slideshowSpeed,
   };
 }
@@ -60,9 +70,17 @@ export function serializeGallerySearchParams(
   if (data.person != null) params.set("person", data.person);
   if (data.team != null) params.set("team", data.team);
   if (data.text != null) params.set("query", data.text);
-  if (data.fullscreenPhotoId != null)
+  if (data.fullscreenPhotoId != null && data.slideShow) {
+    params.set("slideshow", "true");
+  } else if (data.albumSlideshowEnabled) {
+    params.set("slideshow", "");
+  }
+  if (data.fullscreenPhotoId != null) {
     params.set("photo", data.fullscreenPhotoId);
-  if (data.slideShow) params.set("slideshow", "true");
+    if (data.year !== null && data.slideshowSeed !== null) {
+      params.set("slideshowSeed", String(data.slideshowSeed));
+    }
+  }
   if (data.slideshowSpeed != null && data.slideshowSpeed > 0) {
     params.set("slideshowSpeed", String(data.slideshowSpeed));
   }
@@ -79,6 +97,18 @@ export function serializeGallerySearchParams(
   return params;
 }
 
+export function selectGalleryPhoto(
+  state: GalleryFilterState,
+  fullscreenPhotoId: string | null,
+): GalleryFilterState {
+  return {
+    ...state,
+    fullscreenPhotoId,
+    slideShow: false,
+    slideshowSeed: null,
+  };
+}
+
 function attachYearIfNull(
   state: GalleryFilterState,
   lastYear: string,
@@ -91,14 +121,12 @@ export function selectYear(
   year: string,
 ): GalleryFilterState {
   return {
-    ...prev,
+    ...selectGalleryPhoto(prev, null),
     year,
     event: null,
     text: null,
     person: null,
     team: null,
-    fullscreenPhotoId: null,
-    slideShow: false,
   };
 }
 
@@ -107,14 +135,12 @@ export function selectText(
   text: string,
 ): GalleryFilterState {
   return {
-    ...prev,
+    ...selectGalleryPhoto(prev, null),
     year: null,
     event: null,
     text,
     person: null,
     team: null,
-    fullscreenPhotoId: null,
-    slideShow: false,
   };
 }
 
@@ -125,13 +151,11 @@ export function selectEvent(
 ): GalleryFilterState {
   return attachYearIfNull(
     {
-      ...prev,
+      ...selectGalleryPhoto(prev, null),
       event,
       text: null,
       person: null,
       team: null,
-      fullscreenPhotoId: null,
-      slideShow: false,
     },
     lastYear,
   );
@@ -144,13 +168,11 @@ export function selectTeam(
 ): GalleryFilterState {
   return attachYearIfNull(
     {
-      ...prev,
+      ...selectGalleryPhoto(prev, null),
       event: null,
       text: null,
       person: null,
       team,
-      fullscreenPhotoId: null,
-      slideShow: false,
     },
     lastYear,
   );
@@ -163,13 +185,11 @@ export function selectPerson(
 ): GalleryFilterState {
   return attachYearIfNull(
     {
-      ...prev,
+      ...selectGalleryPhoto(prev, null),
       event: null,
       text: null,
       person,
       team: null,
-      fullscreenPhotoId: null,
-      slideShow: false,
     },
     lastYear,
   );
